@@ -1,0 +1,48 @@
+{
+  "name": "abbas-tv",
+  "version": "1.0.0",
+  "description": "Abbas TV - live stream player",
+  "author": "Abbas Alzubaidi <Baghdad-Iraq>",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64",
+    "build:win-installer": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "iq.abbastv.player",
+    "productName": "Abbas TV",
+    "copyright": "Copyright (c) 2026 Abbas Alzubaidi",
+    "directories": {
+      "output": "dist"
+    },
+    "compression": "store",
+    "files": [
+      "index.html",
+      "manifest.json",
+      "main.js",
+      "css/**",
+      "js/**",
+      "icons/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icons/icon.ico"
+    }
+  },
+  "dependencies": {
+    "hls.js": "1.7.5"
+  }
+}
