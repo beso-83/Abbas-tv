@@ -1,187 +1,144 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>مشغل وتسجيل IPTV | عباس الزبيدي</title>
-<meta name="description" content="مشغل IPTV مع تسجيل البث المباشر والتقاط الصور وجدولة التسجيل — تطوير عباس الزبيدي">
-<meta name="theme-color" content="#0d0f14">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101411">
+  <meta name="description" content="Abbas TV — مشغل بث مباشر للقوائم والروابط التي تملك حق استخدامها.">
+  <title>Abbas TV — مشغل البث</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/vendor/hls.min.js"></script>
+  <script defer src="js/app.js"></script>
 </head>
 <body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Abbas TV">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span><strong>ABBAS <em>TV</em></strong><small>LIVE · YOUR MEDIA</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Main">
+      <button class="button button-quiet" id="openProcesses" type="button"><span aria-hidden="true">◷</span> <span data-en="Scheduler / Processes">المجدول / العمليات</span><b class="count-pill" id="processCount">0</b></button>
+      <button class="button button-quiet" id="languageToggle" type="button" aria-label="Switch language">EN</button>
+    </nav>
+  </header>
 
-<!-- شاشة البداية -->
-<div id="splash">
-  <div class="splash-scan"></div>
-  <div class="splash-inner">
-    <div class="splash-glow"></div>
-    <img src="icons/icon-192.png" alt="ABBAS TV" class="splash-logo">
-    <h1 class="splash-title">ABBAS&nbsp;TV</h1>
-    <p class="splash-sub">مشغل وتسجيل IPTV</p>
-    <div class="splash-bar"><i></i></div>
-    <small class="splash-copy">جميع الحقوق محفوظة © عباس الزبيدي — 2026</small>
-  </div>
-</div>
-<header>
-  <h1>📺 مشغل وتسجيل IPTV</h1>
-  <p>تشغيل قنوات HLS — تسجيل البث — التقاط الصور — جدولة التسجيل</p>
-  <span class="badge">إصدار 1.0 — جميع الحقوق محفوظة © <b>عباس الزبيدي</b></span>
-</header>
-
-<div class="wrap">
-
-  <!-- ================= TV ================= -->
-  <div class="tv-stage">
-    <div class="tv" id="tvSet">
-      <div class="tv-top">
-        <div class="antenna"><i></i><i></i><i></i><b></b></div>
-        <div class="tv-brand">ABBAS TV</div>
-        <div class="antenna" style="transform:scaleX(-1) rotate(-4deg)"><i></i><i></i><i></i><b></b></div>
+  <main class="layout">
+    <section class="player-column" aria-label="Player">
+      <div class="player-heading">
+        <div><span class="eyebrow" data-en="LIVE PLAYER">مشغل مباشر</span><h1 id="nowPlaying" data-empty-ar="اختر قناة للبدء" data-empty-en="Choose a channel">اختر قناة للبدء</h1></div>
+        <span class="live-indicator"><i></i><span data-en="LIVE">مباشر</span></span>
       </div>
-      <div class="screen-bezel">
-        <div class="screen off" id="screenBox">
-          <video id="tvVideo" playsinline></video>
-          <canvas id="staticCanvas"></canvas>
-          <div class="osd">
-            <div class="rec-dot" id="osdRec"><i></i> تسجيل</div>
-            <div class="live-badge" id="osdLive">مباشر</div>
-            <div class="ch-badge" id="osdCh">TV</div>
+      <div class="television">
+        <div class="tv-top"><span class="tv-name">ABBAS TV</span><span class="tv-status" id="tvStatus">STANDBY</span></div>
+        <div class="tv-screen" id="tvScreen">
+          <video id="tvVideo" playsinline controls></video>
+          <div class="screen-placeholder" id="screenPlaceholder"><span class="placeholder-icon">▶</span><b>ABBAS TV</b><small data-en="Choose a channel or paste a stream URL">اختر قناة أو أدخل رابط بث</small></div>
+          <div class="on-screen-caption" id="captionOverlay" aria-live="polite"></div>
+        </div>
+        <div class="tv-controls">
+          <span class="tv-led"></span><span class="tv-controls-label">SIGNAL</span>
+          <span class="tv-speaker" aria-hidden="true"></span>
+          <span class="tv-brand-label">ABBAS · BAGHDAD</span>
+        </div>
+      </div>
+
+      <div class="channel-now">
+        <span class="channel-avatar" id="channelAvatar">TV</span>
+        <div class="channel-meta"><strong id="channelTitle" data-empty-ar="لا توجد قناة محددة" data-empty-en="No channel selected">لا توجد قناة محددة</strong><small id="channelSubtitle" data-ar="M3U · HLS · بث مباشر" data-en="M3U · HLS · Live">M3U · HLS · بث مباشر</small></div>
+        <button class="icon-button" type="button" id="showGuide" title="TV Guide" aria-label="TV Guide">▤</button>
+        <button class="icon-button" type="button" id="showSettings" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+      <div class="player-toolbar">
+        <button class="record-button" id="recordNow" type="button" title="Record now (R)"><b>R</b><span data-en="Record">تسجيل</span></button>
+        <label class="toolbar-select"><span data-en="Format">الصيغة</span><select id="recordFormat" aria-label="Recording format"><option value="video/mp4">MP4</option><option value="video/webm">WebM</option><option value="video/x-matroska" disabled>MKV — غير مدعوم</option><option value="video/mp2t" disabled>TS — يحتاج خادماً</option></select></label>
+        <label class="toolbar-select"><span data-en="Quality">الجودة</span><select id="qualitySelect" aria-label="Video quality"><option value="-1">تلقائي / Auto</option></select></label>
+        <button class="toolbar-button" id="toggleCaptions" type="button" aria-pressed="false"><b>CC</b><span data-en="Captions">الترجمة</span></button>
+        <button class="toolbar-button" id="captureFrame" type="button"><b>▧</b><span data-en="Snapshot">لقطة</span></button>
+        <button class="toolbar-button" id="openProcessesSmall" type="button"><b>◷</b><span data-en="Processes">العمليات</span></button>
+      </div>
+      <p class="player-message" id="playerMessage" role="status" aria-live="polite">يمكن تشغيل صيغ الفيديو التي يدعمها المتصفح؛ قد تتطلب بعض الروابط مصدراً يدعم CORS.</p>
+      <div class="lower-panels">
+        <section class="panel import-panel">
+          <div class="panel-heading"><div><span class="eyebrow" data-en="YOUR PLAYLISTS">قوائمك</span><h2 data-en="Add channels">إضافة قنوات</h2></div><span class="panel-icon">＋</span></div>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="playlistTab" type="button" role="tab" aria-selected="true">M3U</button>
+            <button class="tab" data-tab="xtreamTab" type="button" role="tab" aria-selected="false">Xtream</button>
+            <button class="tab" data-tab="urlTab" type="button" role="tab" aria-selected="false" data-en="Stream URL">رابط بث</button>
           </div>
-          <div class="scanlines"></div>
-          <div class="vignette"></div>
-          <div class="glass"></div>
-        </div>
-      </div>
-      <div class="tv-bottom">
-        <div class="knobs">
-          <div class="knob-col">
-            <div class="knob power" id="powerKnob" title="تشغيل / إطفاء"></div>
-            <span class="knob-label">تشغيل</span>
+          <div class="tab-pane active" id="playlistTab" role="tabpanel">
+            <label class="file-picker"><span>＋</span><b data-en="Choose an M3U file">اختيار ملف M3U</b><small data-en="M3U, M3U8 or TXT">M3U أو M3U8 أو TXT</small><input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl"></label>
+            <label class="field-label" for="playlistUrl" data-en="Or playlist URL">أو رابط قائمة</label>
+            <div class="inline-form"><input id="playlistUrl" type="url" placeholder="https://example.com/playlist.m3u"><button class="button button-primary" id="loadPlaylistUrl" type="button" data-en="Load">تحميل</button></div>
+            <label class="field-label" for="playlistText" data-en="Or paste M3U text">أو الصق نص M3U</label>
+            <textarea id="playlistText" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,Channel name&#10;https://..."></textarea>
+            <button class="button button-secondary full-width" id="parsePlaylistText" type="button" data-en="Parse playlist">تحليل القائمة</button>
           </div>
-        </div>
-        <div class="tv-ch">
-          <button class="tv-btn" id="chPrev">▶| السابق</button>
-          <div class="ch-num" id="chNum">--</div>
-          <button class="tv-btn" id="chNext">|◀ التالي</button>
-        </div>
-        <div class="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tab-pane" id="xtreamTab" role="tabpanel" hidden>
+            <p class="form-note" data-en="Credentials are sent directly to the provider and are not saved by this app. The server must allow browser (CORS) requests.">تُرسل بيانات الدخول مباشرة إلى المزود ولا يحفظها التطبيق. يجب أن يسمح الخادم بطلبات المتصفح (CORS).</p>
+            <label class="field-label" for="xtreamHost" data-en="Server URL">رابط الخادم</label><input id="xtreamHost" type="url" placeholder="https://provider.example:8080">
+            <div class="form-grid">
+              <label><span data-en="Port (optional)">المنفذ (اختياري)</span><input id="xtreamPort" inputmode="numeric" placeholder="8080"></label>
+              <label><span data-en="Username">اسم المستخدم</span><input id="xtreamUsername" autocomplete="username"></label>
+              <label class="wide"><span data-en="Password">كلمة المرور</span><input id="xtreamPassword" type="password" autocomplete="current-password"></label>
+            </div>
+            <button class="button button-primary full-width" id="connectXtream" type="button" data-en="Load live channels">تحميل القنوات المباشرة</button>
+          </div>
+          <div class="tab-pane" id="urlTab" role="tabpanel" hidden>
+            <label class="field-label" for="streamUrl" data-en="Stream URL (HLS or supported media)">رابط البث (HLS أو وسيط مدعوم)</label><input id="streamUrl" type="url" placeholder="https://example.com/live.m3u8">
+            <label class="field-label" for="streamName" data-en="Channel name">اسم القناة</label><input id="streamName" type="text" placeholder="اسم القناة" data-placeholder-en="Channel">
+            <button class="button button-primary full-width" id="addStream" type="button" data-en="Add channel">إضافة قناة</button>
+          </div>
+        </section>
+        <section class="panel channels-panel">
+          <div class="panel-heading"><div><span class="eyebrow" data-en="CHANNEL GUIDE">دليل القنوات</span><h2><span data-en="Channels">القنوات</span> <small id="channelCount">0</small></h2></div><button class="text-button" id="clearChannels" type="button" data-en="Clear">مسح</button></div>
+          <input class="search-input" id="channelSearch" type="search" placeholder="ابحث عن قناة..." data-placeholder-en="Search channels...">
+          <div class="channel-list" id="channelList"><div class="empty-state" data-en="Add an M3U playlist or stream URL to get started.">أضف قائمة M3U أو رابط بث للبدء.</div></div>
+        </section>
       </div>
+      <footer>ABBAS TV · Abbas Alzubaidi · Baghdad-Iraq · © 2026</footer>
+    </section>
+    <aside class="side-column">
+      <section class="panel schedule-panel">
+        <div class="panel-heading"><div><span class="eyebrow" data-en="LOCAL SCHEDULE">جدولة محلية</span><h2 data-en="Record later">جدولة تسجيل</h2></div><span class="panel-icon">◷</span></div>
+        <p class="form-note" data-en="Schedules run while this page stays open.">تعمل الجدولة ما دامت الصفحة مفتوحة.</p>
+        <label class="field-label" for="scheduleChannel" data-en="Channel">القناة</label><select id="scheduleChannel"><option value="">اختر قناة</option></select>
+        <label class="field-label" for="scheduleStart" data-en="Start time">وقت البدء</label><input id="scheduleStart" type="datetime-local">
+        <label class="field-label" for="scheduleDuration" data-en="Duration (up to 24 hours)">المدة (حتى 24 ساعة)</label><input id="scheduleDuration" type="number" min="1" max="1440" value="60">
+        <button class="button button-primary full-width" id="addSchedule" type="button" data-en="Add schedule">إضافة للجدولة</button>
+        <div class="schedule-list" id="scheduleList"><div class="empty-state small" data-en="No scheduled recordings.">لا توجد تسجيلات مجدولة.</div></div>
+      </section>
+      <section class="panel snapshots-panel">
+        <div class="panel-heading"><div><span class="eyebrow" data-en="SAVED LOCALLY">محفوظ محلياً</span><h2 data-en="Snapshots">اللقطات</h2></div></div>
+        <div class="snapshot-list" id="snapshotList"><div class="empty-state small" data-en="Snapshots appear here.">ستظهر اللقطات هنا.</div></div>
+      </section>
+      <p class="privacy-note" data-en="Use streams and subscriptions you are authorized to access. This browser app does not bypass provider access controls.">استخدم البث والاشتراكات التي تملك حق الوصول إليها. لا يتجاوز هذا التطبيق قيود الوصول لدى المزود.</p>
+    </aside>
+  </main>
+
+  <div class="context-menu" id="channelMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-action="select">▶ <span data-en="Select">تشغيل</span></button>
+    <button type="button" role="menuitem" data-action="guide">▤ <span data-en="TV Guide">دليل البرامج</span></button>
+    <div class="menu-group-label" data-en="Record in background">تسجيل في الخلفية</div>
+    <div class="duration-options">
+      <button type="button" data-minutes="5">5 min</button><button type="button" data-minutes="15">15 min</button>
+      <button type="button" data-minutes="30">30 min</button><button type="button" data-minutes="60">1 hour</button>
+      <button type="button" data-minutes="90">1.5 hours</button><button type="button" data-minutes="180">3 hours</button>
+      <button type="button" data-minutes="300">5 hours</button><button type="button" data-minutes="0" data-en="Stop manually">إيقاف يدوي</button>
     </div>
+    <button type="button" role="menuitem" data-action="settings">⚙ <span data-en="Settings">الإعدادات</span></button>
   </div>
 
-  <div class="status-line" id="statusLine">التلفاز مطفأ — اضغط زر التشغيل</div>
-
-  <!-- ================= CONTROLS ================= -->
-  <div class="controls">
-    <button class="ctl" id="btnPlay">▶ تشغيل / إيقاف</button>
-    <div class="vol-group">
-      <button class="ctl icon" id="volDown">🔉-</button>
-      <input type="range" id="volRange" min="0" max="100" value="80">
-      <button class="ctl icon" id="volUp">🔊+</button>
-      <button class="ctl icon" id="btnMute">🔇</button>
-    </div>
-    <button class="rec-btn" id="btnRec" title="تسجيل (R)"><span>R</span></button>
-    <div class="rec-timer" id="recTimer">00:00</div>
-    <button class="ctl" id="btnShot">📸 التقاط صورة</button>
-    <button class="ctl" id="btnFull">⛶ ملء الشاشة</button>
-  </div>
-
-  <!-- ================= IMPORT ================= -->
-  <div class="panel">
-    <h2>إضافة ملف قنوات M3U</h2>
-    <div class="tabs">
-      <div class="tab active" data-tab="t1">📁 من الجهاز</div>
-      <div class="tab" data-tab="t2">🔗 من رابط</div>
-      <div class="tab" data-tab="t3">📋 لصق نص</div>
-      <div class="tab" data-tab="t4">➕ قناة يدوية</div>
-    </div>
-
-    <div class="tabpane active" id="t1">
-      <div class="file-drop" id="dropZone">
-        <b>اسحب ملف M3U هنا أو اضغط للاختيار</b>
-        يعمل من حاسبة أو هاتف أو تابلت — يدعم .m3u و .m3u8 و .txt
-        <input type="file" id="fileInput" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/x-mpegURL" style="display:none">
-      </div>
-    </div>
-
-    <div class="tabpane" id="t2">
-      <div class="row">
-        <div class="field" style="flex:3">
-          <label>رابط ملف M3U (يفضل أن يدعم CORS)</label>
-          <input type="url" id="m3uUrl" placeholder="https://example.com/channels.m3u">
-        </div>
-        <div class="field" style="justify-content:flex-end">
-          <label>&nbsp;</label>
-          <button class="btn" id="btnLoadUrl">تحميل القائمة</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="tabpane" id="t3">
-      <label>الصق محتوى ملف M3U هنا</label>
-      <textarea id="m3uText" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;...&quot;,Channel Name&#10;https://.../playlist.m3u8"></textarea>
-      <div style="margin-top:10px"><button class="btn" id="btnParseText">تحليل وإضافة القنوات</button></div>
-    </div>
-
-    <div class="tabpane" id="t4">
-      <div class="row">
-        <div class="field"><label>اسم القناة</label><input type="text" id="manualName" placeholder="اسم القناة"></div>
-        <div class="field" style="flex:2"><label>رابط البث (HLS / MP4 / أي رابط)</label><input type="url" id="manualUrl" placeholder="https://.../live/stream.m3u8"></div>
-      </div>
-      <div style="margin-top:10px"><button class="btn" id="btnAddManual">➕ إضافة القناة</button></div>
-    </div>
-  </div>
-
-  <!-- ================= CHANNELS ================= -->
-  <div class="panel">
-    <h2>قائمة القنوات</h2>
-    <div class="ch-tools">
-      <input type="text" id="chSearch" placeholder="🔍 ابحث عن قناة...">
-      <span class="ch-count" id="chCount">0 قناة</span>
-      <button class="btn gray" id="btnClearCh">مسح الكل</button>
-    </div>
-    <div class="ch-list" id="chList">
-      <div class="empty">لا توجد قنوات بعد — أضف ملف M3U من الأعلى</div>
-    </div>
-  </div>
-
-  <!-- ================= SCHEDULER ================= -->
-  <div class="panel">
-    <h2>جدولة تسجيل البث المباشر</h2>
-    <div class="row">
-      <div class="field" style="flex:2"><label>القناة</label><select id="schedCh"><option value="-1">— اختر قناة —</option></select></div>
-      <div class="field"><label>من تاريخ ووقت</label><input type="datetime-local" id="schedFrom"></div>
-      <div class="field"><label>إلى تاريخ ووقت</label><input type="datetime-local" id="schedTo"></div>
-      <div class="field" style="justify-content:flex-end;min-width:120px">
-        <label>&nbsp;</label><button class="btn" id="btnAddSched">⏰ إضافة جدولة</button>
-      </div>
-    </div>
-    <div class="sched-list" id="schedList"><div class="empty">لا توجد جداول بعد</div></div>
-  </div>
-
-  <!-- ================= MEDIA ================= -->
-  <div class="panel">
-    <h2>التسجيلات والصور الملتقطة</h2>
-    <div class="media-grid" id="mediaGrid"><div class="empty" style="grid-column:1/-1">لا توجد تسجيلات أو صور بعد</div></div>
-  </div>
-
-</div>
-
-<footer>
-  صُمم وطُوّر بواسطة <b>عباس الزبيدي</b> — جميع الحقوق محفوظة © 2026<br>
-  <small>يُنصح بتشغيل الصفحة عبر خادم محلي (مثل Live Server) للحصول على أفضل أداء مع ملفات M3U الخارجية</small>
-</footer>
-<script src="js/app.js"></script>
-<script>
-if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  navigator.serviceWorker.register('sw.js').catch(function(){});
-}
-</script>
+  <dialog id="processDialog" class="app-dialog">
+    <div class="dialog-heading"><div><span class="eyebrow" data-en="ACTIVE TASKS">عمليات نشطة</span><h2 data-en="Scheduler / Processes">المجدول / العمليات</h2></div><button class="icon-button close-dialog" type="button" aria-label="Close">×</button></div>
+    <div class="dialog-content" id="processList"><div class="empty-state" data-en="No active recordings.">لا توجد تسجيلات نشطة.</div></div>
+    <p class="form-note" data-en="Keep this page open during recording. Closing the browser stops active recordings.">أبقِ الصفحة مفتوحة أثناء التسجيل؛ إغلاق المتصفح يوقف التسجيلات.</p>
+  </dialog>
+  <dialog id="infoDialog" class="app-dialog">
+    <div class="dialog-heading"><div><span class="eyebrow">ABBAS TV</span><h2 id="infoTitle">معلومات</h2></div><button class="icon-button close-dialog" type="button" aria-label="Close">×</button></div>
+    <div class="dialog-content" id="infoContent"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
