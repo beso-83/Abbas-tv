@@ -1,6 +1,6 @@
 {
-  "name": "Abbas TV",
-  "short_name": "Abbas TV",
+  "name": "تلفاز عباس — Telvas Abbas",
+  "short_name": "تلفاز عباس",
   "description": "Browser-based live stream player for authorized sources.",
   "start_url": "./",
   "display": "standalone",
