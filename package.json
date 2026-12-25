@@ -1,31 +1,41 @@
 {
-  "name": "abbas-tv",
-  "version": "1.0.0",
-  "description": "Abbas TV - live stream player",
+  "name": "telvas-abbas",
+  "version": "1.1.0",
+  "description": "Telvas Abbas - bilingual live stream and IPTV player",
   "author": "Abbas Alzubaidi <Baghdad-Iraq>",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win portable --x64",
-    "build:win-installer": "electron-builder --win nsis --x64"
+    "build:win": "electron-builder --win nsis --x64",
+    "build:win-installer": "electron-builder --win nsis --x64",
+    "build:win-portable": "electron-builder --win portable --x64"
   },
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "iq.abbastv.player",
-    "productName": "Abbas TV",
+    "appId": "iq.telvasabbas.player",
+    "productName": "Telvas Abbas",
     "copyright": "Copyright (c) 2026 Abbas Alzubaidi",
     "directories": {
       "output": "dist"
     },
     "compression": "store",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "beso-83",
+        "repo": "Abbas-tv",
+        "releaseType": "release"
+      }
+    ],
     "files": [
       "index.html",
       "manifest.json",
       "main.js",
+      "preload.js",
       "css/**",
       "js/**",
       "icons/**"
@@ -33,16 +43,33 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "icons/icon.ico"
+      "icon": "icons/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "artifactName": "Telvas-Abbas-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Telvas-Abbas-Portable.${ext}"
     }
   },
   "dependencies": {
+    "electron-updater": "6.8.11",
     "hls.js": "1.7.5"
+  },
+  "overrides": {
+    "semver": "7.8.6"
   }
 }

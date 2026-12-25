@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101411">
-  <meta name="description" content="Abbas TV — مشغل بث مباشر للقوائم والروابط التي تملك حق استخدامها.">
-  <title>Abbas TV — مشغل البث</title>
+  <meta name="description" content="تلفاز عباس — Telvas Abbas — مشغل بث مباشر للقوائم والروابط التي تملك حق استخدامها.">
+  <title>تلفاز عباس — Telvas Abbas</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
@@ -14,12 +14,13 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="#" aria-label="Abbas TV">
+    <a class="brand" href="#" aria-label="تلفاز عباس — Telvas Abbas">
       <span class="brand-mark" aria-hidden="true">A</span>
-      <span><strong>ABBAS <em>TV</em></strong><small>LIVE · YOUR MEDIA</small></span>
+      <span><strong>تلفاز <em>عباس</em></strong><small>Telvas Abbas · BAGHDAD-IRAQ</small></span>
     </a>
     <nav class="header-actions" aria-label="Main">
       <button class="button button-quiet" id="openProcesses" type="button"><span aria-hidden="true">◷</span> <span data-en="Scheduler / Processes">المجدول / العمليات</span><b class="count-pill" id="processCount">0</b></button>
+      <button class="button button-quiet" id="checkAppUpdates" type="button" data-en="Check for updates">تحقق من التحديث</button>
       <button class="button button-quiet" id="languageToggle" type="button" aria-label="Switch language">EN</button>
     </nav>
   </header>
@@ -31,10 +32,12 @@
         <span class="live-indicator"><i></i><span data-en="LIVE">مباشر</span></span>
       </div>
       <div class="television">
-        <div class="tv-top"><span class="tv-name">ABBAS TV</span><span class="tv-status" id="tvStatus">STANDBY</span></div>
+        <div class="tv-top"><span class="tv-name">TELVAS ABBAS</span><span class="tv-status" id="tvStatus">STANDBY</span></div>
         <div class="tv-screen" id="tvScreen">
           <video id="tvVideo" playsinline controls></video>
-          <div class="screen-placeholder" id="screenPlaceholder"><span class="placeholder-icon">▶</span><b>ABBAS TV</b><small data-en="Choose a channel or paste a stream URL">اختر قناة أو أدخل رابط بث</small></div>
+          <div class="screen-placeholder" id="screenPlaceholder"><span class="placeholder-icon">▶</span><b>TELVAS ABBAS</b><small data-en="Choose a channel or paste a stream URL">اختر قناة أو أدخل رابط بث</small></div>
+          <div class="osd-recording" id="osdRecording" hidden><span>● REC</span><b id="osdRecTime">00:00:00</b><small id="osdRecSize">0 MB</small></div>
+          <div class="snapshot-strip" id="snapshotStrip" aria-label="Captured snapshots"></div>
           <div class="on-screen-caption" id="captionOverlay" aria-live="polite"></div>
         </div>
         <div class="tv-controls">
@@ -51,7 +54,11 @@
         <button class="icon-button" type="button" id="showSettings" title="Settings" aria-label="Settings">⚙</button>
       </div>
       <div class="player-toolbar">
+        <button class="toolbar-button" id="pausePlayback" type="button" title="Pause / Play"><b>Ⅱ</b></button>
+        <button class="toolbar-button" id="stopPlayback" type="button" title="Stop"><b>■</b></button>
         <button class="record-button" id="recordNow" type="button" title="Record now (R)"><b>R</b><span data-en="Record">تسجيل</span></button>
+        <button class="toolbar-button" id="openMediaFolder" type="button" title="Open recordings folder"><b>▱</b></button>
+        <button class="toolbar-button" id="bottomSettings" type="button" title="Settings"><b>⚙</b></button>
         <label class="toolbar-select"><span data-en="Format">الصيغة</span><select id="recordFormat" aria-label="Recording format"><option value="video/mp4">MP4</option><option value="video/webm">WebM</option><option value="video/x-matroska" disabled>MKV — غير مدعوم</option><option value="video/mp2t" disabled>TS — يحتاج خادماً</option></select></label>
         <label class="toolbar-select"><span data-en="Quality">الجودة</span><select id="qualitySelect" aria-label="Video quality"><option value="-1">تلقائي / Auto</option></select></label>
         <button class="toolbar-button" id="toggleCaptions" type="button" aria-pressed="false"><b>CC</b><span data-en="Captions">الترجمة</span></button>
@@ -97,7 +104,7 @@
           <div class="channel-list" id="channelList"><div class="empty-state" data-en="Add an M3U playlist or stream URL to get started.">أضف قائمة M3U أو رابط بث للبدء.</div></div>
         </section>
       </div>
-      <footer>ABBAS TV · Abbas Alzubaidi · Baghdad-Iraq · © 2026</footer>
+      <footer>TELVAS ABBAS · عباس الزبيدي · بغداد-العراق · © 2026</footer>
     </section>
     <aside class="side-column">
       <section class="panel schedule-panel">
@@ -105,7 +112,7 @@
         <p class="form-note" data-en="Schedules run while this page stays open.">تعمل الجدولة ما دامت الصفحة مفتوحة.</p>
         <label class="field-label" for="scheduleChannel" data-en="Channel">القناة</label><select id="scheduleChannel"><option value="">اختر قناة</option></select>
         <label class="field-label" for="scheduleStart" data-en="Start time">وقت البدء</label><input id="scheduleStart" type="datetime-local">
-        <label class="field-label" for="scheduleDuration" data-en="Duration (up to 24 hours)">المدة (حتى 24 ساعة)</label><input id="scheduleDuration" type="number" min="1" max="1440" value="60">
+        <label class="field-label" for="scheduleEnd" data-en="End time (same day; up to 24 hours)">وقت الانتهاء (نفس اليوم؛ حتى 24 ساعة)</label><input id="scheduleEnd" type="datetime-local">
         <button class="button button-primary full-width" id="addSchedule" type="button" data-en="Add schedule">إضافة للجدولة</button>
         <div class="schedule-list" id="scheduleList"><div class="empty-state small" data-en="No scheduled recordings.">لا توجد تسجيلات مجدولة.</div></div>
       </section>
@@ -119,6 +126,10 @@
 
   <div class="context-menu" id="channelMenu" role="menu" hidden>
     <button type="button" role="menuitem" data-action="select">▶ <span data-en="Select">تشغيل</span></button>
+    <button type="button" role="menuitem" data-action="rename">✎ <span data-en="Rename channel">تغيير اسم القناة</span></button>
+    <button type="button" role="menuitem" data-action="move-up">▲ <span data-en="Move up">تحريك لأعلى</span></button>
+    <button type="button" role="menuitem" data-action="move-down">▼ <span data-en="Move down">تحريك لأسفل</span></button>
+    <button type="button" role="menuitem" data-action="delete">× <span data-en="Delete channel">حذف القناة</span></button>
     <button type="button" role="menuitem" data-action="guide">▤ <span data-en="TV Guide">دليل البرامج</span></button>
     <div class="menu-group-label" data-en="Record in background">تسجيل في الخلفية</div>
     <div class="duration-options">
@@ -129,6 +140,109 @@
     </div>
     <button type="button" role="menuitem" data-action="settings">⚙ <span data-en="Settings">الإعدادات</span></button>
   </div>
+
+  <div class="context-menu app-menu" id="appMenu" role="menu" hidden>
+    <button type="button" data-action="fullscreen">▣ <span data-en="Fullscreen mode">ملء الشاشة</span> <small>(F)</small></button>
+    <button type="button" data-action="channel-surfing">⌁ <span data-en="Channel surfing">تصفح القنوات</span></button>
+    <button type="button" data-action="always-top" id="alwaysTopItem">▤ <span data-en="Always on top">دائماً بالأعلى</span></button>
+    <button type="button" data-action="channel-list" id="channelListToggle">✓ <span data-en="Channel list">قائمة القنوات</span> <small>(L)</small></button>
+    <button type="button" data-action="size">▱ <span data-en="Video window size">حجم نافذة الفيديو</span> <span class="submenu-arrow">›</span></button>
+    <button type="button" data-action="playback">▶ <span data-en="Playback control">تحكم التشغيل</span> <span class="submenu-arrow">›</span></button>
+    <button type="button" data-action="guide">▤ <span data-en="TV Guide">دليل البرامج</span></button>
+    <button type="button" data-action="scheduler">◷ <span data-en="Scheduler">المجدول</span></button>
+    <button type="button" data-action="settings">⚙ <span data-en="Settings">الإعدادات</span> <small>(Ctrl+P)</small></button>
+    <button type="button" data-action="tray">▰ <span data-en="Minimize to tray">تصغير إلى الدرج</span></button>
+    <button type="button" data-action="exit">× <span data-en="Exit">خروج</span> <small>(Alt+X)</small></button>
+  </div>
+
+  <div class="context-menu video-size-menu" id="videoSizeMenu" role="menu" hidden>
+    <button type="button" data-size="320x240">320×240</button>
+    <button type="button" data-size="356x200">356×200</button>
+    <button type="button" data-size="384x288">384×288</button>
+    <button type="button" data-size="416x240">416×240</button>
+    <button type="button" data-size="512x384">512×384</button>
+    <button type="button" data-size="600x450">600×450</button>
+    <button type="button" data-size="640x360">640×360</button>
+    <button type="button" data-size="640x480">640×480</button>
+    <button type="button" data-size="720x576">720×576</button>
+    <button type="button" data-size="768x576">768×576</button>
+    <button type="button" data-size="800x450">800×450</button>
+    <button type="button" data-size="800x600">800×600</button>
+    <button type="button" data-size="1024x576">1024×576</button>
+    <button type="button" data-size="1024x768">1024×768</button>
+    <button type="button" data-size="1280x720">1280×720</button>
+  </div>
+
+  <div class="context-menu playback-menu" id="playbackMenu" role="menu" hidden>
+    <button type="button" data-action="play">▶ <span data-en="Play / Pause">تشغيل / إيقاف</span> <small>(V/ALT)</small></button>
+    <button type="button" data-action="stop">■ <span data-en="Stop">إيقاف</span></button>
+    <button type="button" data-action="record">● <span data-en="Record / Stop recording">تسجيل / إيقاف التسجيل</span> <small>(F2)</small></button>
+    <button type="button" data-action="background-record">◉ <span data-en="Start / Stop background recording">تسجيل خلفية / إيقافه</span> <small>(F3)</small></button>
+    <button type="button" data-action="snapshot">▧ <span data-en="Screenshot">لقطة شاشة</span> <small>(F4)</small></button>
+    <button type="button" data-action="open-file">↗ <span data-en="Open file">فتح ملف</span> <small>(Ctrl+O)</small></button>
+    <button type="button" data-action="open-url">↗ <span data-en="Open URL">فتح رابط</span> <small>(Ctrl+V)</small></button>
+  </div>
+
+  <div class="context-menu tv-guide-submenu" id="tvGuideMenu" role="menu" hidden>
+    <button type="button" data-action="for-current">▤ <span data-en="For current channel">للقناة الحالية</span> <small>(G)</small></button>
+    <button type="button" data-action="show-current">▤ <span data-en="Show current program">عرض البرنامج الحالي</span> <small>(?)</small></button>
+  </div>
+
+  <dialog id="settingsDialog" class="settings-dialog">
+    <div class="settings-title"><div><span class="settings-icon">⚙</span><b data-en="Settings">الإعدادات</b></div><button type="button" class="settings-close" aria-label="Close">×</button></div>
+    <div class="settings-tabs" role="tablist">
+      <button type="button" class="settings-tab active" data-settings-tab="general" role="tab" aria-selected="true" data-en="General">عام</button>
+      <button type="button" class="settings-tab" data-settings-tab="advanced" role="tab" aria-selected="false" data-en="Advanced">متقدم</button>
+      <button type="button" class="settings-tab" data-settings-tab="channel" role="tab" aria-selected="false" data-en="Channel">القناة</button>
+      <button type="button" class="settings-tab" data-settings-tab="about" role="tab" aria-selected="false" data-en="About">حول</button>
+    </div>
+    <div class="settings-content">
+      <section class="settings-pane active" data-settings-pane="general">
+        <label class="settings-link"><span data-en="Manage channel lists">إدارة قوائم القنوات</span><button type="button" id="manageChannelLists" data-en="Open">فتح</button></label>
+        <label class="settings-field"><span data-en="Channel list URL (M3U format)">رابط قائمة القنوات (صيغة M3U)</span><input id="settingsPlaylistUrl" type="url" placeholder="https://.../playlist.m3u"><button type="button" id="browsePlaylistUrl">…</button></label>
+        <label class="settings-check"><input id="updateAtStartup" type="checkbox"> <span data-en="Update channel list on startup">تحديث قائمة القنوات عند بدء التشغيل</span></label>
+        <label class="settings-field"><span data-en="TV Guide URL (XMLTV / JTV / TXT)">رابط دليل البرامج</span><input id="settingsGuideUrl" type="url" placeholder="https://.../epg.xml"><button type="button" id="browseGuideUrl">…</button></label>
+        <div class="settings-row">
+          <label class="settings-check"><input id="showInList" type="checkbox" checked> <span data-en="In list">في القائمة</span></label>
+          <label class="settings-check"><input id="showInMenu" type="checkbox" checked> <span data-en="In menu">في المنو</span></label>
+          <label class="settings-check"><span data-en="Timezone fix">تصحيح المنطقة الزمنية</span><input id="timezoneFix" type="number" min="-24" max="24" value="0"> <span data-en="hours">ساعات</span></label>
+        </div>
+        <label class="settings-field"><span data-en="Records and snapshots folder">مجلد التسجيلات والصور</span><input id="settingsMediaFolder" type="text" value="C:\Users\Public\Videos\Abbas TV"><button type="button" id="browseMediaFolder">…</button></label>
+        <div class="settings-row"><label class="settings-field"><span data-en="Container format">صيغة الحاوية</span><select id="settingsContainer"><option value="ts">TS</option><option value="mp4">MP4</option><option value="mkv">MKV</option></select></label><label class="settings-check"><input id="liveRewind" type="checkbox"> <span data-en="Live stream rewind">إعادة بث مباشر</span></label></div>
+        <label class="settings-field"><span data-en="Primary audio language">لغة الصوت الأساسية</span><select id="settingsAudioLanguage"><option value="auto">Auto</option><option value="ar">Arabic</option><option value="en">English</option></select></label>
+        <label class="settings-field"><span data-en="Sound card">بطاقة الصوت</span><select id="settingsSoundCard"><option value="auto">Auto</option></select></label>
+        <label class="settings-field"><span data-en="Network interface">واجهة الشبكة</span><select id="settingsNetwork"><option value="auto">Auto</option></select></label>
+      </section>
+      <section class="settings-pane" data-settings-pane="advanced">
+        <label class="settings-check"><input id="startWindows" type="checkbox"> <span data-en="Start with Windows, monitor scheduler">بدء مع ويندوز ومراقبة المجدول</span></label>
+        <label class="settings-check"><input id="gpuAcceleration" type="checkbox"> <span data-en="GPU acceleration (when available)">تسريع GPU عند توفره</span></label>
+        <label class="settings-check"><input id="fitVideo" type="checkbox" checked> <span data-en="Fit video by width">ملاءمة الفيديو بالعرض</span></label>
+        <label class="settings-check"><input id="showClock" type="checkbox"> <span data-en="Show clock">عرض الساعة</span></label>
+        <label class="settings-check"><input id="channelListLeft" type="checkbox"> <span data-en="Channel list on left side">قائمة القنوات على اليسار</span></label>
+        <label class="settings-check"><input id="channelScrollbar" type="checkbox"> <span data-en="Channel list has scrollbar">قائمة القنوات بها شريط تمرير</span></label>
+        <label class="settings-field"><span data-en="List font size">حجم خط القائمة</span><select id="settingsListFont"><option>10</option><option selected>12</option><option>14</option><option>16</option></select></label>
+        <label class="settings-check"><input id="simplifiedPanel" type="checkbox" checked> <span data-en="Simplified control panel">لوحة تحكم مبسطة</span></label>
+        <label class="settings-check"><input id="customColors" type="checkbox"> <span data-en="Custom interface colors">ألوان واجهة مخصصة</span></label>
+      </section>
+      <section class="settings-pane" data-settings-pane="channel">
+        <label class="settings-field"><span data-en="Name">الاسم</span><input id="channelSettingName" type="text" value="art afl am 2"></label>
+        <label class="settings-field"><span data-en="M3U URL">رابط M3U</span><input id="channelSettingUrl" type="text" value=""></label>
+        <div class="settings-row"><label class="settings-field"><span data-en="Contrast">التباين</span><input type="range" min="-100" max="100" value="0"></label><label class="settings-field"><span data-en="Interface">واجهة</span><select><option>None</option></select></label></div>
+        <label class="settings-field"><span data-en="Brightness">السطوع</span><input id="channelBrightness" type="range" min="-100" max="100" value="0"></label>
+        <label class="settings-field"><span data-en="Hue">درجة اللون</span><input id="channelHue" type="range" min="-100" max="100" value="0"></label>
+        <label class="settings-field"><span data-en="Saturation">تشبع اللون</span><input id="channelSaturation" type="range" min="-100" max="100" value="0"></label>
+      </section>
+      <section class="settings-pane" data-settings-pane="about">
+        <h2>تلفاز عباس — Telvas Abbas</h2>
+        <p><b>Version:</b> 1.1.0</p>
+        <p><b>Developer:</b> Abbas Alzubaidi — Baghdad-Iraq — © 2026</p>
+        <p><b>About:</b> Telvas Abbas is a lightweight Windows 64-bit live-stream player for authorized HLS/M3U8, Xtream Codes, direct HTTP/HTTPS, M3U playlists and supported media sources.</p>
+        <p><b>Features:</b> bilingual Arabic/English interface, channel and source management, live playback, context menus, scheduled and background recording, snapshots, subtitles, audio handling, TV guide integration, portable and installer builds, and automatic updates.</p>
+        <p>Engine: Electron + Chromium + HLS.js</p>
+      </section>
+    </div>
+    <div class="settings-footer"><button type="button" id="resetSettings" data-en="Reset">إعادة الضبط</button><button type="button" id="applySettings" class="apply" data-en="Apply">تطبيق</button><button type="button" class="settings-close" data-en="Close">إغلاق</button></div>
+  </dialog>
 
   <dialog id="processDialog" class="app-dialog">
     <div class="dialog-heading"><div><span class="eyebrow" data-en="ACTIVE TASKS">عمليات نشطة</span><h2 data-en="Scheduler / Processes">المجدول / العمليات</h2></div><button class="icon-button close-dialog" type="button" aria-label="Close">×</button></div>

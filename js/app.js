@@ -19,6 +19,10 @@
   };
   const video = $('#tvVideo');
   const menu = $('#channelMenu');
+  const appMenu = $('#appMenu');
+  const videoSizeMenu = $('#videoSizeMenu');
+  const playbackMenu = $('#playbackMenu');
+  const tvGuideMenu = $('#tvGuideMenu');
   const toast = $('#toast');
 
   const messages = {
@@ -36,6 +40,7 @@
       recordingError: 'تعذر بدء التسجيل. قد يمنع المصدر التقاط الوسائط أو قد لا يدعم المتصفح هذه الصيغة.',
       stopped: 'تم إيقاف التسجيل وحفظ الملف.',
       scheduleError: 'اختر قناة ووقت بدء صالحاً، ومدة بين دقيقة و24 ساعة.',
+      scheduleExactError: 'اختر وقت بدء ووقت انتهاء صالحين؛ الانتهاء بعد البدء وبحد أقصى 24 ساعة.',
       scheduleAdded: 'تمت إضافة التسجيل إلى الجدولة المحلية.',
       scheduleStarted: 'حان وقت التسجيل المجدول.',
       snapshotError: 'تعذر التقاط الصورة؛ قد يمنع المصدر الوصول إلى إطار الفيديو (CORS).',
@@ -48,7 +53,15 @@
       processClosed: 'أُغلق التسجيل.',
       copyError: 'لا يوجد مصدر بث نشط.',
       noAudio: 'تنبيه: مصدر البث لا يوفّر مساراً صوتياً قابلاً للتسجيل.',
-      credential: 'يرجى إدخال عنوان الخادم واسم المستخدم وكلمة المرور.'
+      credential: 'يرجى إدخال عنوان الخادم واسم المستخدم وكلمة المرور.',
+      updateChecking: 'جارٍ التحقق من التحديثات…',
+      updateAvailable: version => `يتوفر تحديث ${version}، جارٍ تنزيله.`,
+      updateNotAvailable: 'التطبيق محدّث.',
+      updateProgress: percent => `جارٍ تنزيل التحديث: ${percent}٪`,
+      updateDownloaded: 'تم تنزيل التحديث. أعد تشغيل التطبيق لتثبيته.',
+      updateInstalling: 'جارٍ إعادة تشغيل التطبيق وتثبيت التحديث…',
+      updateError: 'تعذر التحقق من التحديثات. تحقق من اتصال الإنترنت.',
+      manualUpdate: 'سيتم فتح صفحة تنزيل أحدث نسخة محمولة.'
     },
     en: {
       loaded: count => `${count} channels added.`,
@@ -64,6 +77,7 @@
       recordingError: 'Could not start recording. The source may block media capture or the browser may not support this format.',
       stopped: 'Recording stopped and file saved.',
       scheduleError: 'Choose a channel, valid start time, and duration from 1 minute to 24 hours.',
+      scheduleExactError: 'Choose a valid start and end time: end must follow start and be within 24 hours.',
       scheduleAdded: 'Recording added to the local schedule.',
       scheduleStarted: 'Scheduled recording is starting.',
       snapshotError: 'Could not capture the image; the source may block video-frame access (CORS).',
@@ -76,7 +90,15 @@
       processClosed: 'Recording stopped.',
       copyError: 'There is no active stream.',
       noAudio: 'Note: the stream does not expose an audio track for recording.',
-      credential: 'Enter the server address, username, and password.'
+      credential: 'Enter the server address, username, and password.',
+      updateChecking: 'Checking for updates…',
+      updateAvailable: version => `Update ${version} is available and downloading.`,
+      updateNotAvailable: 'The app is up to date.',
+      updateProgress: percent => `Downloading update: ${percent}%`,
+      updateDownloaded: 'Update downloaded. Restart the app to install it.',
+      updateInstalling: 'Restarting the app to install the update…',
+      updateError: 'Could not check for updates. Check your internet connection.',
+      manualUpdate: 'Opening the latest portable download.'
     }
   };
   const msg = (key, ...args) => {
@@ -189,9 +211,78 @@
     state.channels.push(...fresh);
     renderChannels();
     renderSchedules();
+    persistChannels();
     if (fresh.length) notify(msg('loaded', fresh.length));
     else if (!state.channels.length) notify(msg('emptyList'));
     return fresh.length;
+  }
+
+  function persistChannels() {
+    try {
+      localStorage.setItem('abbas-tv-channels', JSON.stringify(state.channels));
+    } catch (error) {
+      console.warn('Could not persist channels:', error);
+    }
+  }
+
+  function persistSchedules() {
+    try {
+      const saved = [...state.schedules.values()].map(schedule => ({
+        id: schedule.id,
+        channelId: schedule.channel.id,
+        channel: schedule.channel,
+        start: schedule.start.toISOString(),
+        end: schedule.end.toISOString()
+      }));
+      localStorage.setItem('abbas-tv-schedules', JSON.stringify(saved));
+    } catch (error) {
+      console.warn('Could not persist schedules:', error);
+    }
+  }
+
+  function restorePersistedChannels() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('abbas-tv-channels') || '[]');
+      if (Array.isArray(saved)) addChannels(saved);
+    } catch (error) {
+      console.warn('Could not restore channels:', error);
+    }
+  }
+
+  function restorePersistedSchedules() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('abbas-tv-schedules') || '[]');
+      if (!Array.isArray(saved)) return;
+      for (const item of saved) {
+        const channel = state.channels.find(entry => entry.id === item.channelId) || item.channel;
+        if (!channel) continue;
+        const start = new Date(item.start);
+        const end = new Date(item.end);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) continue;
+        const duration = Math.ceil((end - start) / 60000);
+        const delay = start.getTime() - Date.now();
+        if (delay < 0) {
+          if (end.getTime() > Date.now()) {
+            const remaining = Math.ceil((end.getTime() - Date.now()) / 60000);
+            startRecording(channel, remaining);
+          }
+          continue;
+        }
+        const schedule = { id: item.id, channel, start, end, duration, timer: null };
+        schedule.timer = setTimeout(() => {
+          state.schedules.delete(schedule.id);
+          renderSchedules();
+          persistSchedules();
+          notify(msg('scheduleStarted'));
+          startRecording(channel, duration);
+        }, delay);
+        state.schedules.set(schedule.id, schedule);
+      }
+      renderSchedules();
+      persistSchedules();
+    } catch (error) {
+      console.warn('Could not restore schedules:', error);
+    }
   }
 
   function renderChannels() {
@@ -239,7 +330,24 @@
         event.stopPropagation();
         openMenu(channel.id, event.currentTarget.getBoundingClientRect().left, event.currentTarget.getBoundingClientRect().bottom + 3);
       });
-      row.append(logo, info, trigger);
+      const recordingBadge = document.createElement('button');
+      recordingBadge.type = 'button';
+      recordingBadge.className = 'channel-recording-badge';
+      recordingBadge.textContent = 'R';
+      recordingBadge.title = state.language === 'ar' ? 'فتح تسجيلات هذه القناة' : 'Open recordings for this channel';
+      const isRecording = [...state.recordings.values()].some(record => record.channel.id === channel.id);
+      if (isRecording) {
+        const record = [...state.recordings.values()].find(item => item.channel.id === channel.id);
+        recordingBadge.textContent = `R ${formatElapsed(Date.now() - record.startedAt)} ${(record.bytes / 1048576).toFixed(1)}MB`;
+        recordingBadge.hidden = false;
+        recordingBadge.addEventListener('click', event => {
+          event.stopPropagation();
+          $('#processDialog').showModal();
+        });
+      } else {
+        recordingBadge.hidden = true;
+      }
+      row.append(logo, info, recordingBadge, trigger);
       let longPressed = false;
       row.addEventListener('click', event => {
         if (longPressed) {
@@ -298,6 +406,29 @@
     }
   }
 
+  function createRobustHls() {
+    if (!window.Hls) return null;
+    return new window.Hls({
+      enableWorker: true,
+      lowLatencyMode: true,
+      backBufferLength: 60,
+      maxBufferLength: 120,
+      maxMaxBufferLength: 300,
+      liveSyncDurationCount: 3,
+      liveMaxLatencyDurationCount: 10,
+      manifestLoadingTimeOut: 30000,
+      manifestLoadingMaxRetry: 8,
+      manifestLoadingRetryDelay: 1500,
+      levelLoadingTimeOut: 30000,
+      levelLoadingMaxRetry: 8,
+      levelLoadingRetryDelay: 1500,
+      fragLoadingTimeOut: 30000,
+      fragLoadingMaxRetry: 12,
+      fragLoadingRetryDelay: 1000,
+      fragLoadingMaxRetryTimeout: 64000
+    });
+  }
+
   function playChannel(channel) {
     closeMenu();
     clearActiveHls();
@@ -309,15 +440,8 @@
     $('#qualitySelect').replaceChildren(new Option(state.language === 'ar' ? 'تلقائي / Auto' : 'Auto', '-1'));
     const isHls = /\.m3u8(?:$|[?#])/i.test(channel.url);
     if (isHls && window.Hls && window.Hls.isSupported()) {
-      const hls = new window.Hls({
-        enableWorker: true,
-        lowLatencyMode: false,
-        backBufferLength: 30,
-        maxBufferLength: 45,
-        maxMaxBufferLength: 90,
-        manifestLoadingMaxRetry: 3,
-        levelLoadingMaxRetry: 3
-      });
+      const hls = createRobustHls();
+      if (!hls) throw new Error('HLS engine unavailable');
       state.activeHls = hls;
       hls.loadSource(channel.url);
       hls.attachMedia(video);
@@ -333,7 +457,10 @@
         if (data.fatal) {
           setMessage(msg('playError'));
           $('#tvStatus').textContent = 'NO SIGNAL';
-          if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+          if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+            setTimeout(() => hls.startLoad(), 1500);
+            setTimeout(() => hls.loadSource(channel.url), 6000);
+          }
           else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
           else clearActiveHls();
         }
@@ -499,7 +626,7 @@
     try {
       if (background) {
         if (/\.m3u8(?:$|[?#])/i.test(channel.url) && window.Hls && window.Hls.isSupported()) {
-          hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 45, maxMaxBufferLength: 90 });
+          hls = createRobustHls();
           hls.loadSource(channel.url);
           hls.attachMedia(element);
         } else element.src = channel.url;
@@ -512,6 +639,13 @@
       if (audioContext) element.muted = false;
       const captured = getCaptureStream(element);
       if (!captured.getVideoTracks().length) throw new Error('No video track');
+      const diskName = `${safeFilename(channel.name)}_${timestamp()}.${extension}`;
+      let diskInfo = null;
+      if (window.abbasTVApp?.recordStart) {
+        try { diskInfo = await window.abbasTVApp.recordStart(diskName); }
+        catch (error) { console.warn('Direct disk recording unavailable:', error); }
+      }
+      const diskWrites = [];
       let recordingStream = captured;
       let audioSource = null;
       let audioDestination = null;
@@ -527,15 +661,21 @@
       const recorder = new MediaRecorder(recordingStream, { mimeType });
       const chunks = [];
       const record = {
-        id, channel, name: `${safeFilename(channel.name)}_${timestamp()}.${extension}`,
+        id, channel, name: diskInfo ? diskName : `${safeFilename(channel.name)}_${timestamp()}.${extension}`,
         startedAt: Date.now(), bytes: 0, chunks, recorder, captured, recordingStream, audioSource, element, hls, durationMinutes,
-        timer: null, background, manual: durationMinutes === 0
+        timer: null, background, manual: durationMinutes === 0, diskInfo, diskWrites
       };
       state.recordings.set(id, record);
       recorder.ondataavailable = event => {
         if (event.data && event.data.size) {
           chunks.push(event.data);
           record.bytes += event.data.size;
+          if (record.diskInfo && window.abbasTVApp?.recordWrite) {
+            const write = event.data.arrayBuffer()
+              .then(buffer => window.abbasTVApp.recordWrite(record.diskInfo.recordId, buffer))
+              .catch(error => console.warn('Disk recording write failed:', error));
+            record.diskWrites.push(write);
+          }
           renderProcesses();
         }
       };
@@ -548,6 +688,7 @@
       recorder.start(1000);
       if (durationMinutes > 0) record.timer = setTimeout(() => stopRecording(id), durationMinutes * 60000);
       renderProcesses();
+      renderChannels();
       updateRecordingButton();
       if (!recordingStream.getAudioTracks().length) notify(msg('noAudio'));
       else notify(msg('recording'));
@@ -578,7 +719,7 @@
     if (announce) notify(msg('processClosed'));
   }
 
-  function finishRecording(record) {
+  async function finishRecording(record) {
     if (!state.recordings.has(record.id)) return;
     state.recordings.delete(record.id);
     clearTimeout(record.timer);
@@ -594,6 +735,19 @@
     record.captured.getTracks().forEach(track => {
       if (track.readyState !== 'ended') track.stop();
     });
+    if (record.diskInfo && window.abbasTVApp?.recordStop) {
+      await Promise.allSettled(record.diskWrites);
+      try {
+        const filePath = await window.abbasTVApp.recordStop(record.diskInfo.recordId);
+        if (filePath) notify(`${msg('stopped')} ${filePath}`);
+      } catch (error) {
+        console.warn('Could not close disk recording:', error);
+      }
+      renderProcesses();
+      renderChannels();
+      updateRecordingButton();
+      return;
+    }
     if (record.chunks.length) {
       const blob = new Blob(record.chunks, { type: record.recorder.mimeType || record.chunks[0].type });
       const url = URL.createObjectURL(blob);
@@ -605,14 +759,15 @@
       if (!record.background) notify(msg('stopped'));
     }
     renderProcesses();
+    renderChannels();
     updateRecordingButton();
   }
 
   function updateRecordingButton() {
-    const active = [...state.recordings.values()].some(record => record.manual && record.channel.id === state.currentId);
+    const active = [...state.recordings.values()].some(record => record.channel.id === state.currentId);
     $('#recordNow').classList.toggle('recording', active);
     $('#recordNow').setAttribute('aria-pressed', String(active));
-    $('#recordNow').querySelector('span').textContent = active ? (state.language === 'ar' ? 'إيقاف' : 'Stop') : (state.language === 'ar' ? 'تسجيل' : 'Record');
+    $('#recordNow').querySelector('span').textContent = state.language === 'ar' ? 'تسجيل' : 'Record';
   }
 
   function renderProcesses() {
@@ -683,6 +838,8 @@
   function renderSnapshots() {
     const list = $('#snapshotList');
     list.replaceChildren();
+    const strip = $('#snapshotStrip');
+    if (strip) strip.replaceChildren();
     if (!state.snapshots.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-state small';
@@ -691,6 +848,18 @@
       return;
     }
     for (const snapshot of state.snapshots) {
+      if (strip) {
+        const thumbnail = document.createElement('a');
+        thumbnail.className = 'snapshot-thumbnail';
+        thumbnail.href = snapshot.url;
+        thumbnail.download = snapshot.name;
+        thumbnail.title = snapshot.name;
+        const image = document.createElement('img');
+        image.src = snapshot.url;
+        image.alt = snapshot.name;
+        thumbnail.append(image);
+        strip.append(thumbnail);
+      }
       const row = document.createElement('div');
       row.className = 'snapshot-item';
       const image = document.createElement('img');
@@ -733,7 +902,7 @@
       const title = document.createElement('strong');
       title.textContent = schedule.channel.name;
       const details = document.createElement('small');
-      details.textContent = `${schedule.start.toLocaleString()} · ${schedule.duration} min`;
+      details.textContent = `${schedule.start.toLocaleString()} → ${schedule.end.toLocaleString()} · ${schedule.duration} min`;
       info.append(title, details);
       const remove = document.createElement('button');
       remove.className = 'remove-button';
@@ -744,6 +913,7 @@
         clearTimeout(schedule.timer);
         state.schedules.delete(schedule.id);
         renderSchedules();
+        persistSchedules();
       });
       row.append(info, remove);
       list.append(row);
@@ -753,23 +923,27 @@
   function addSchedule() {
     const channel = state.channels.find(item => item.id === $('#scheduleChannel').value);
     const start = new Date($('#scheduleStart').value);
-    const duration = Number($('#scheduleDuration').value);
+    const end = new Date($('#scheduleEnd').value);
     const delay = start.getTime() - Date.now();
-    if (!channel || Number.isNaN(start.getTime()) || delay < 0 || !Number.isInteger(duration) || duration < 1 || duration > 1440) {
-      notify(msg('scheduleError'));
+    const durationMs = end.getTime() - start.getTime();
+    const duration = Math.ceil(durationMs / 60000);
+    if (!channel || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || delay < 0 || durationMs <= 0 || duration > 1440) {
+      notify(msg('scheduleExactError'));
       return;
     }
     activateAudioContext();
     const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-    const schedule = { id, channel, start, duration, timer: null };
+    const schedule = { id, channel, start, end, duration, timer: null };
     schedule.timer = setTimeout(() => {
       state.schedules.delete(id);
       renderSchedules();
+      persistSchedules();
       notify(msg('scheduleStarted'));
       startRecording(channel, duration);
     }, delay);
     state.schedules.set(id, schedule);
     renderSchedules();
+    persistSchedules();
     notify(msg('scheduleAdded'));
   }
 
@@ -797,6 +971,76 @@
     if (!found && enabled) openInfo(state.language === 'ar' ? 'الترجمة CC' : 'Captions CC', state.language === 'ar' ? 'لا يحتوي البث الحالي على مسارات ترجمة مرفقة. يدعم المشغل مسارات WebVTT المضمّنة؛ لا يمكن إنشاء ترجمة آلية دون خدمة خارجية.' : 'The current stream has no subtitle tracks. Embedded WebVTT tracks are supported; automatic translation requires an external service.');
   }
 
+  async function initializeAppUpdates() {
+    const button = $('#checkAppUpdates');
+    const appBridge = window.abbasTVApp;
+    if (!appBridge) {
+      button.hidden = true;
+      return;
+    }
+
+    const canAutoUpdate = await appBridge.canAutoUpdate();
+    if (!canAutoUpdate) {
+      button.dataset.manualUpdate = 'true';
+      button.textContent = state.language === 'ar' ? 'تنزيل أحدث نسخة' : 'Download latest';
+    }
+
+    appBridge.onUpdateStatus(({ status, version, percent }) => {
+      if (status === 'checking') {
+        button.disabled = true;
+        notify(msg('updateChecking'));
+      } else if (status === 'available') {
+        button.disabled = true;
+        notify(msg('updateAvailable', version));
+      } else if (status === 'progress') {
+        setMessage(msg('updateProgress', percent));
+      } else if (status === 'not-available') {
+        button.disabled = false;
+        notify(msg('updateNotAvailable'));
+      } else if (status === 'downloaded') {
+        button.disabled = false;
+        button.dataset.installReady = 'true';
+        button.textContent = state.language === 'ar' ? 'تثبيت التحديث' : 'Install update';
+        notify(msg('updateDownloaded'));
+      } else if (status === 'error') {
+        button.disabled = false;
+        notify(msg('updateError'));
+      }
+    });
+
+    button.addEventListener('click', async () => {
+      if (button.dataset.manualUpdate === 'true') {
+        notify(msg('manualUpdate'));
+        try {
+          await appBridge.openLatestDownload();
+        } catch (error) {
+          console.error('Could not open latest download:', error);
+          notify(msg('updateError'));
+        }
+        return;
+      }
+      if (button.dataset.installReady === 'true') {
+        button.disabled = true;
+        notify(msg('updateInstalling'));
+        try {
+          await appBridge.installUpdate();
+        } catch (error) {
+          console.error('Could not install update:', error);
+          button.disabled = false;
+          notify(msg('updateError'));
+        }
+        return;
+      }
+      button.disabled = true;
+      notify(msg('updateChecking'));
+      const result = await appBridge.checkForUpdates();
+      if (!result?.ok) {
+        button.disabled = false;
+        notify(msg('updateError'));
+      }
+    });
+  }
+
   function switchLanguage() {
     state.language = state.language === 'ar' ? 'en' : 'ar';
     const root = document.documentElement;
@@ -807,6 +1051,12 @@
       if (!element.dataset.ar) element.dataset.ar = element.textContent;
       element.textContent = state.language === 'ar' ? element.dataset.ar : element.dataset.en;
     });
+    const updateButton = $('#checkAppUpdates');
+    if (updateButton.dataset.installReady === 'true') {
+      updateButton.textContent = state.language === 'ar' ? 'تثبيت التحديث' : 'Install update';
+    } else if (updateButton.dataset.manualUpdate === 'true') {
+      updateButton.textContent = state.language === 'ar' ? 'تنزيل أحدث نسخة' : 'Download latest';
+    }
     $$('[data-placeholder-en]').forEach(element => {
       if (!element.dataset.placeholderAr) element.dataset.placeholderAr = element.placeholder;
       element.placeholder = state.language === 'ar' ? element.dataset.placeholderAr : element.dataset.placeholderEn;
@@ -860,6 +1110,9 @@
     $('#tvScreen').classList.remove('is-playing');
     renderChannels();
     renderSchedules();
+    persistChannels();
+    localStorage.removeItem('abbas-tv-schedules');
+    state.schedules.clear();
   });
   $$('.tab').forEach(tab => tab.addEventListener('click', () => {
     $$('.tab').forEach(button => {
@@ -871,9 +1124,11 @@
   }));
 
   $('#recordNow').addEventListener('click', () => {
-    const current = [...state.recordings.values()].find(record => record.manual && record.channel.id === state.currentId);
-    if (current) stopRecording(current.id);
-    else startRecording(state.channels.find(channel => channel.id === state.currentId));
+    if (state.recordings.size) {
+      $('#processDialog').showModal();
+      return;
+    }
+    startRecording(state.channels.find(channel => channel.id === state.currentId));
   });
   $('#captureFrame').addEventListener('click', addSnapshot);
   $('#qualitySelect').addEventListener('change', () => {
@@ -888,26 +1143,191 @@
   $('#languageToggle').addEventListener('click', switchLanguage);
   $('#addSchedule').addEventListener('click', addSchedule);
 
+  $('#pausePlayback').addEventListener('click', () => {
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+  });
+  $('#stopPlayback').addEventListener('click', () => {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    clearActiveHls();
+    $('#tvScreen').classList.remove('is-playing');
+    $('#tvStatus').textContent = 'STANDBY';
+  });
+  $('#bottomSettings').addEventListener('click', () => $('#settingsDialog').showModal());
+  $('#openMediaFolder').addEventListener('click', async () => {
+    if (window.abbasTVApp?.openMediaFolder) await window.abbasTVApp.openMediaFolder();
+  });
+
+  function openFloatingMenu(target, x, y) {
+    [appMenu, videoSizeMenu, playbackMenu, tvGuideMenu].forEach(element => {
+      if (element !== target) element.hidden = true;
+    });
+    target.hidden = false;
+    const width = target.offsetWidth;
+    const height = target.offsetHeight;
+    target.style.left = `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
+    target.style.top = `${Math.max(8, Math.min(y, window.innerHeight - height - 8))}px`;
+  }
+
+  appMenu.addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const action = button.dataset.action;
+    const rect = button.getBoundingClientRect();
+    if (action === 'fullscreen') {
+      appMenu.hidden = true;
+      window.abbasTVApp?.toggleFullscreen();
+    } else if (action === 'always-top') {
+      const alwaysTop = await window.abbasTVApp?.toggleAlwaysOnTop();
+      document.querySelector('#alwaysTopItem').classList.toggle('active', Boolean(alwaysTop));
+    } else if (action === 'channel-list') {
+      document.body.classList.toggle('channel-left');
+      appMenu.hidden = true;
+    } else if (action === 'size') {
+      openFloatingMenu(videoSizeMenu, rect.right + 3, rect.top);
+    } else if (action === 'playback') {
+      openFloatingMenu(playbackMenu, rect.right + 3, rect.top);
+    } else if (action === 'guide') {
+      openFloatingMenu(tvGuideMenu, rect.right + 3, rect.top);
+    } else if (action === 'scheduler') {
+      appMenu.hidden = true;
+      $('#processDialog').showModal();
+    } else if (action === 'settings') {
+      appMenu.hidden = true;
+      $('#settingsDialog').showModal();
+    } else if (action === 'tray') {
+      appMenu.hidden = true;
+      window.abbasTVApp?.minimize();
+    } else if (action === 'exit') {
+      window.abbasTVApp?.quit();
+    } else if (action === 'channel-surfing') {
+      const index = state.channels.findIndex(channel => channel.id === state.currentId);
+      if (state.channels.length) playChannel(state.channels[(index + 1) % state.channels.length]);
+      appMenu.hidden = true;
+    }
+  });
+
+  videoSizeMenu.addEventListener('click', event => {
+    const button = event.target.closest('[data-size]');
+    if (!button) return;
+    window.abbasTVApp?.setWindowSize(button.dataset.size);
+    videoSizeMenu.hidden = true;
+    appMenu.hidden = true;
+  });
+  playbackMenu.addEventListener('click', event => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    playbackMenu.hidden = true;
+    appMenu.hidden = true;
+    if (action === 'play') video.paused ? video.play().catch(() => {}) : video.pause();
+    else if (action === 'stop') $('#stopPlayback').click();
+    else if (action === 'record') $('#recordNow').click();
+    else if (action === 'snapshot') addSnapshot();
+    else if (action === 'open-url') $('#urlTab').closest('.tab-pane')?.scrollIntoView();
+  });
+  tvGuideMenu.addEventListener('click', () => {
+    tvGuideMenu.hidden = true;
+    appMenu.hidden = true;
+    openInfo(state.language === 'ar' ? 'دليل البرامج' : 'TV Guide', msg('guideMissing'));
+  });
+
+  $$('.settings-tab').forEach(tab => tab.addEventListener('click', () => {
+    $$('.settings-tab').forEach(button => {
+      const active = button === tab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    $$('.settings-pane').forEach(pane => pane.classList.toggle('active', pane.dataset.settingsPane === tab.dataset.settingsTab));
+  }));
+  $$('.settings-close').forEach(button => button.addEventListener('click', () => $('#settingsDialog').close()));
+  $('#channelListLeft').addEventListener('change', event => document.body.classList.toggle('channel-left', event.target.checked));
+  $('#applySettings').addEventListener('click', () => {
+    document.body.classList.toggle('channel-left', $('#channelListLeft').checked);
+    if ($('#channelBrightness')) {
+      const filter = `brightness(${100 + Number($('#channelBrightness').value)}%) saturate(${100 + Number($('#channelSaturation').value)}%) hue-rotate(${Number($('#channelHue').value)}deg)`;
+      video.style.filter = filter;
+    }
+    $('#settingsDialog').close();
+  });
+  initializeAppUpdates();
+
   menu.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
     const channel = state.channels.find(item => item.id === state.selectedMenuId);
     if (!channel) return closeMenu();
     if (button.dataset.action === 'select') playChannel(channel);
+    else if (button.dataset.action === 'rename') {
+      const nextName = window.prompt(state.language === 'ar' ? 'اسم القناة الجديد:' : 'New channel name:', channel.name);
+      closeMenu();
+      if (nextName && nextName.trim()) {
+        channel.name = nextName.trim().slice(0, 140);
+        if (state.currentId === channel.id) {
+          $('#nowPlaying').textContent = channel.name;
+          $('#channelTitle').textContent = channel.name;
+        }
+        persistChannels();
+        renderChannels();
+      }
+    } else if (button.dataset.action === 'move-up' || button.dataset.action === 'move-down') {
+      const direction = button.dataset.action === 'move-up' ? -1 : 1;
+      const index = state.channels.findIndex(item => item.id === channel.id);
+      const target = index + direction;
+      closeMenu();
+      if (index >= 0 && target >= 0 && target < state.channels.length) {
+        [state.channels[index], state.channels[target]] = [state.channels[target], state.channels[index]];
+        persistChannels();
+        renderChannels();
+      }
+    } else if (button.dataset.action === 'delete') {
+      closeMenu();
+      if (window.confirm(state.language === 'ar' ? `حذف القناة "${channel.name}"؟` : `Delete channel "${channel.name}"?`)) {
+        state.channels = state.channels.filter(item => item.id !== channel.id);
+        if (state.currentId === channel.id) {
+          state.currentId = null;
+          clearActiveHls();
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+          $('#tvScreen').classList.remove('is-playing');
+        }
+        persistChannels();
+        renderChannels();
+        renderSchedules();
+      }
+    }
     else if (button.dataset.action === 'guide') {
       closeMenu();
       openInfo(state.language === 'ar' ? 'دليل البرامج' : 'TV Guide', msg('guideMissing'));
     } else if (button.dataset.action === 'settings') {
       closeMenu();
-      openInfo(state.language === 'ar' ? 'الإعدادات' : 'Settings', msg('settings'));
+      $('#settingsDialog').showModal();
     } else if (button.hasAttribute('data-minutes')) startRecording(channel, Number(button.dataset.minutes));
   });
   document.addEventListener('click', event => {
     if (!menu.hidden && !menu.contains(event.target)) closeMenu();
+    [appMenu, videoSizeMenu, playbackMenu, tvGuideMenu].forEach(popup => {
+      if (!popup.hidden && !popup.contains(event.target) && !event.target.closest('#appMenu')) popup.hidden = true;
+    });
+  });
+  document.addEventListener('contextmenu', event => {
+    if (event.target.closest('.channel-row')) return;
+    event.preventDefault();
+    openFloatingMenu(appMenu, event.clientX, event.clientY);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key === 'Escape') {
+      closeMenu();
+      [appMenu, videoSizeMenu, playbackMenu, tvGuideMenu].forEach(popup => { popup.hidden = true; });
+    }
     if (event.key.toLowerCase() === 'r' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) $('#recordNow').click();
+    if (event.key.toLowerCase() === 'l' && !event.ctrlKey) document.body.classList.toggle('channel-left');
+    if (event.key.toLowerCase() === 'f' && event.key !== 'F11') window.abbasTVApp?.toggleFullscreen();
+    if (event.ctrlKey && event.key.toLowerCase() === 'p') $('#settingsDialog').showModal();
+    if (event.altKey && event.key.toLowerCase() === 'x') window.abbasTVApp?.quit();
   });
   document.addEventListener('mouseover', event => {
     const row = event.target.closest('.channel-row');
@@ -933,13 +1353,51 @@
     $('#tvScreen').classList.add('is-playing');
     $('#tvStatus').textContent = 'LIVE';
   });
+  let stalledRetryTimer = null;
+  video.addEventListener('stalled', () => {
+    if (!state.currentId) return;
+    clearTimeout(stalledRetryTimer);
+    stalledRetryTimer = setTimeout(() => {
+      const channel = state.channels.find(item => item.id === state.currentId);
+      if (channel && /\.m3u8(?:$|[?#])/i.test(channel.url)) return;
+      if (video.src) {
+        const src = video.src;
+        video.removeAttribute('src');
+        video.load();
+        video.src = src;
+        video.play().catch(() => {});
+      }
+    }, 4000);
+  });
 
   refreshFormats();
+  restorePersistedChannels();
+  restorePersistedSchedules();
   renderChannels();
   renderSchedules();
   renderSnapshots();
   renderProcesses();
   setInterval(() => {
     if (state.recordings.size && $('#processDialog').open) renderProcesses();
+    if (state.recordings.size) {
+      $$('.channel-row').forEach(row => {
+        const record = [...state.recordings.values()].find(item => item.channel.id === row.dataset.id);
+        const badge = row.querySelector('.channel-recording-badge');
+        if (badge && record) {
+          badge.hidden = false;
+          badge.textContent = `R ${formatElapsed(Date.now() - record.startedAt)} ${(record.bytes / 1048576).toFixed(1)}MB`;
+        } else if (badge) badge.hidden = true;
+      });
+      const currentRecord = [...state.recordings.values()].find(record => record.channel.id === state.currentId);
+      const osd = $('#osdRecording');
+      if (currentRecord) {
+        osd.hidden = false;
+        $('#osdRecTime').textContent = formatElapsed(Date.now() - currentRecord.startedAt);
+        $('#osdRecSize').textContent = `${(currentRecord.bytes / 1048576).toFixed(1)} MB`;
+      } else osd.hidden = true;
+    } else {
+      $$('.channel-recording-badge').forEach(badge => { badge.hidden = true; });
+      $('#osdRecording').hidden = true;
+    }
   }, 1000);
 })();

@@ -1,4 +1,4 @@
-# Abbas TV
+# تلفاز عباس — Telvas Abbas
 
 A lightweight, bilingual (Arabic/English) browser player for user-provided live streams and playlists. Run it from a local web server or static HTTPS host; opening `index.html` directly may limit playlist and media features.
 
@@ -27,17 +27,19 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`. HLS playback is vendored locally with the app.
 
-## Windows desktop application
+## Windows desktop application and automatic updates
 
-The Electron desktop shell keeps the player in a system tray when the window is closed. Use **Exit** from the tray menu to quit completely. Active page recordings stop only when the application exits.
+The Electron desktop shell keeps the player in a system tray when the window is closed. Use **Exit** from the tray menu to quit completely. Active page recordings stop only when the application exits. The installed app checks GitHub Releases at startup and can also check manually; it downloads updates in the background and installs them when the app restarts.
 
-On Windows x64, build a portable executable:
+The [latest release](https://github.com/beso-83/Abbas-tv/releases/latest) provides two Windows x64 options: the portable EXE is standalone and is updated manually by downloading the latest file again; the setup EXE checks for updates automatically and installs them after restart.
+
+To build an update-capable installer on Windows x64:
 
 ```sh
 npm install
 npm run build:win
 ```
 
-The output is written to `dist/Abbas TV 1.0.0.exe` (name may include architecture or build suffixes). No Node.js installation is required to run the generated executable.
+The output is `dist/Abbas-TV-Setup.exe`. Future versions must be built and published as GitHub Releases (including the generated `latest.yml` metadata) for installed copies to update. The stable-link page is `Abbas-TV-Links.html`; its installer link always points at the latest release. To create a portable executable instead, use `npm run build:win-portable`; users of portable builds must download updates manually.
 
 © 2026 Abbas Alzubaidi — Baghdad, Iraq.
