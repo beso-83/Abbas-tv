@@ -13,10 +13,10 @@ const recordingFiles = new Map();
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 980,
-    height: 650,
-    minWidth: 720,
-    minHeight: 500,
+    width: 940,
+    height: 600,
+    minWidth: 700,
+    minHeight: 440,
     backgroundColor: '#101411',
     title: 'تلفاز عباس — Telvas Abbas',
     icon: path.join(__dirname, 'icons', 'icon.png'),

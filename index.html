@@ -19,6 +19,8 @@
       <span><strong>تلفاز <em>عباس</em></strong><small>Telvas Abbas · BAGHDAD-IRAQ</small></span>
     </a>
     <nav class="header-actions" aria-label="Main">
+      <button class="button button-quiet" id="openImportDialog" type="button"><span aria-hidden="true">＋</span> <span data-en="Open playlist">فتح قائمة</span></button>
+      <button class="button button-quiet" id="openScheduleDialog" type="button"><span aria-hidden="true">◷</span> <span data-en="Schedule">جدولة</span></button>
       <button class="button button-quiet" id="openProcesses" type="button"><span aria-hidden="true">◷</span> <span data-en="Scheduler / Processes">المجدول / العمليات</span><b class="count-pill" id="processCount">0</b></button>
       <button class="button button-quiet" id="checkAppUpdates" type="button" data-en="Check for updates">تحقق من التحديث</button>
       <button class="button button-quiet" id="languageToggle" type="button" aria-label="Switch language">EN</button>
@@ -67,37 +69,6 @@
       </div>
       <p class="player-message" id="playerMessage" role="status" aria-live="polite">يمكن تشغيل صيغ الفيديو التي يدعمها المتصفح؛ قد تتطلب بعض الروابط مصدراً يدعم CORS.</p>
       <div class="lower-panels">
-        <section class="panel import-panel">
-          <div class="panel-heading"><div><span class="eyebrow" data-en="YOUR PLAYLISTS">قوائمك</span><h2 data-en="Add channels">إضافة قنوات</h2></div><span class="panel-icon">＋</span></div>
-          <div class="tabs" role="tablist">
-            <button class="tab active" data-tab="playlistTab" type="button" role="tab" aria-selected="true">M3U</button>
-            <button class="tab" data-tab="xtreamTab" type="button" role="tab" aria-selected="false">Xtream</button>
-            <button class="tab" data-tab="urlTab" type="button" role="tab" aria-selected="false" data-en="Stream URL">رابط بث</button>
-          </div>
-          <div class="tab-pane active" id="playlistTab" role="tabpanel">
-            <label class="file-picker"><span>＋</span><b data-en="Choose an M3U file">اختيار ملف M3U</b><small data-en="M3U, M3U8 or TXT">M3U أو M3U8 أو TXT</small><input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl"></label>
-            <label class="field-label" for="playlistUrl" data-en="Or playlist URL">أو رابط قائمة</label>
-            <div class="inline-form"><input id="playlistUrl" type="url" placeholder="https://example.com/playlist.m3u"><button class="button button-primary" id="loadPlaylistUrl" type="button" data-en="Load">تحميل</button></div>
-            <label class="field-label" for="playlistText" data-en="Or paste M3U text">أو الصق نص M3U</label>
-            <textarea id="playlistText" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,Channel name&#10;https://..."></textarea>
-            <button class="button button-secondary full-width" id="parsePlaylistText" type="button" data-en="Parse playlist">تحليل القائمة</button>
-          </div>
-          <div class="tab-pane" id="xtreamTab" role="tabpanel" hidden>
-            <p class="form-note" data-en="Credentials are sent directly to the provider and are not saved by this app. The server must allow browser (CORS) requests.">تُرسل بيانات الدخول مباشرة إلى المزود ولا يحفظها التطبيق. يجب أن يسمح الخادم بطلبات المتصفح (CORS).</p>
-            <label class="field-label" for="xtreamHost" data-en="Server URL">رابط الخادم</label><input id="xtreamHost" type="url" placeholder="https://provider.example:8080">
-            <div class="form-grid">
-              <label><span data-en="Port (optional)">المنفذ (اختياري)</span><input id="xtreamPort" inputmode="numeric" placeholder="8080"></label>
-              <label><span data-en="Username">اسم المستخدم</span><input id="xtreamUsername" autocomplete="username"></label>
-              <label class="wide"><span data-en="Password">كلمة المرور</span><input id="xtreamPassword" type="password" autocomplete="current-password"></label>
-            </div>
-            <button class="button button-primary full-width" id="connectXtream" type="button" data-en="Load live channels">تحميل القنوات المباشرة</button>
-          </div>
-          <div class="tab-pane" id="urlTab" role="tabpanel" hidden>
-            <label class="field-label" for="streamUrl" data-en="Stream URL (HLS or supported media)">رابط البث (HLS أو وسيط مدعوم)</label><input id="streamUrl" type="url" placeholder="https://example.com/live.m3u8">
-            <label class="field-label" for="streamName" data-en="Channel name">اسم القناة</label><input id="streamName" type="text" placeholder="اسم القناة" data-placeholder-en="Channel">
-            <button class="button button-primary full-width" id="addStream" type="button" data-en="Add channel">إضافة قناة</button>
-          </div>
-        </section>
         <section class="panel channels-panel">
           <div class="panel-heading"><div><span class="eyebrow" data-en="CHANNEL GUIDE">دليل القنوات</span><h2><span data-en="Channels">القنوات</span> <small id="channelCount">0</small></h2></div><button class="text-button" id="clearChannels" type="button" data-en="Clear">مسح</button></div>
           <input class="search-input" id="channelSearch" type="search" placeholder="ابحث عن قناة..." data-placeholder-en="Search channels...">
@@ -107,15 +78,6 @@
       <footer>TELVAS ABBAS · عباس الزبيدي · بغداد-العراق · © 2026</footer>
     </section>
     <aside class="side-column">
-      <section class="panel schedule-panel">
-        <div class="panel-heading"><div><span class="eyebrow" data-en="LOCAL SCHEDULE">جدولة محلية</span><h2 data-en="Record later">جدولة تسجيل</h2></div><span class="panel-icon">◷</span></div>
-        <p class="form-note" data-en="Schedules run while this page stays open.">تعمل الجدولة ما دامت الصفحة مفتوحة.</p>
-        <label class="field-label" for="scheduleChannel" data-en="Channel">القناة</label><select id="scheduleChannel"><option value="">اختر قناة</option></select>
-        <label class="field-label" for="scheduleStart" data-en="Start time">وقت البدء</label><input id="scheduleStart" type="datetime-local">
-        <label class="field-label" for="scheduleEnd" data-en="End time (same day; up to 24 hours)">وقت الانتهاء (نفس اليوم؛ حتى 24 ساعة)</label><input id="scheduleEnd" type="datetime-local">
-        <button class="button button-primary full-width" id="addSchedule" type="button" data-en="Add schedule">إضافة للجدولة</button>
-        <div class="schedule-list" id="scheduleList"><div class="empty-state small" data-en="No scheduled recordings.">لا توجد تسجيلات مجدولة.</div></div>
-      </section>
       <section class="panel snapshots-panel">
         <div class="panel-heading"><div><span class="eyebrow" data-en="SAVED LOCALLY">محفوظ محلياً</span><h2 data-en="Snapshots">اللقطات</h2></div></div>
         <div class="snapshot-list" id="snapshotList"><div class="empty-state small" data-en="Snapshots appear here.">ستظهر اللقطات هنا.</div></div>
@@ -123,6 +85,52 @@
       <p class="privacy-note" data-en="Use streams and subscriptions you are authorized to access. This browser app does not bypass provider access controls.">استخدم البث والاشتراكات التي تملك حق الوصول إليها. لا يتجاوز هذا التطبيق قيود الوصول لدى المزود.</p>
     </aside>
   </main>
+
+  <dialog id="importDialog" class="app-dialog feature-dialog">
+    <div class="dialog-heading"><div><span class="eyebrow" data-en="PLAYLISTS">قوائم القنوات</span><h2 data-en="Open playlist or stream">فتح قائمة أو بث</h2></div><button type="button" class="icon-button close-feature-dialog" aria-label="Close">×</button></div>
+    <section class="panel import-panel">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="playlistTab" type="button" role="tab" aria-selected="true">M3U</button>
+        <button class="tab" data-tab="xtreamTab" type="button" role="tab" aria-selected="false">Xtream</button>
+        <button class="tab" data-tab="urlTab" type="button" role="tab" aria-selected="false" data-en="Stream URL">رابط بث</button>
+      </div>
+      <div class="tab-pane active" id="playlistTab" role="tabpanel">
+        <label class="file-picker"><span>＋</span><b data-en="Choose an M3U file">اختيار ملف M3U</b><small data-en="M3U, M3U8 or TXT">M3U أو M3U8 أو TXT</small><input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl"></label>
+        <label class="field-label" for="playlistUrl" data-en="Or playlist URL">أو رابط قائمة</label>
+        <div class="inline-form"><input id="playlistUrl" type="url" placeholder="https://example.com/playlist.m3u"><button class="button button-primary" id="loadPlaylistUrl" type="button" data-en="Load">تحميل</button></div>
+        <label class="field-label" for="playlistText" data-en="Or paste M3U text">أو الصق نص M3U</label>
+        <textarea id="playlistText" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,Channel name&#10;https://..."></textarea>
+        <button class="button button-secondary full-width" id="parsePlaylistText" type="button" data-en="Parse playlist">تحليل القائمة</button>
+      </div>
+      <div class="tab-pane" id="xtreamTab" role="tabpanel" hidden>
+        <p class="form-note" data-en="Credentials are sent directly to the provider and are not saved by this app. The server must allow browser (CORS) requests.">تُرسل بيانات الدخول مباشرة إلى المزود ولا يحفظها التطبيق. يجب أن يسمح الخادم بطلبات المتصفح (CORS).</p>
+        <label class="field-label" for="xtreamHost" data-en="Server URL">رابط الخادم</label><input id="xtreamHost" type="url" placeholder="https://provider.example:8080">
+        <div class="form-grid">
+          <label><span data-en="Port (optional)">المنفذ (اختياري)</span><input id="xtreamPort" inputmode="numeric" placeholder="8080"></label>
+          <label><span data-en="Username">اسم المستخدم</span><input id="xtreamUsername" autocomplete="username"></label>
+          <label class="wide"><span data-en="Password">كلمة المرور</span><input id="xtreamPassword" type="password" autocomplete="current-password"></label>
+        </div>
+        <button class="button button-primary full-width" id="connectXtream" type="button" data-en="Load live channels">تحميل القنوات المباشرة</button>
+      </div>
+      <div class="tab-pane" id="urlTab" role="tabpanel" hidden>
+        <label class="field-label" for="streamUrl" data-en="Stream URL (HLS or supported media)">رابط البث (HLS أو وسيط مدعوم)</label><input id="streamUrl" type="url" placeholder="https://example.com/live.m3u8">
+        <label class="field-label" for="streamName" data-en="Channel name">اسم القناة</label><input id="streamName" type="text" placeholder="اسم القناة" data-placeholder-en="Channel">
+        <button class="button button-primary full-width" id="addStream" type="button" data-en="Add channel">إضافة قناة</button>
+      </div>
+    </section>
+  </dialog>
+
+  <dialog id="scheduleDialog" class="app-dialog feature-dialog">
+    <div class="dialog-heading"><div><span class="eyebrow" data-en="LOCAL SCHEDULE">جدولة محلية</span><h2 data-en="Schedule recording">جدولة تسجيل</h2></div><button type="button" class="icon-button close-feature-dialog" aria-label="Close">×</button></div>
+    <section class="panel schedule-panel">
+      <p class="form-note" data-en="Schedules run while this page stays open.">تعمل الجدولة ما دامت الصفحة مفتوحة.</p>
+      <label class="field-label" for="scheduleChannel" data-en="Channel">القناة</label><select id="scheduleChannel"><option value="">اختر قناة</option></select>
+      <label class="field-label" for="scheduleStart" data-en="Start time">وقت البدء</label><input id="scheduleStart" type="datetime-local">
+      <label class="field-label" for="scheduleEnd" data-en="End time (same day; up to 24 hours)">وقت الانتهاء (نفس اليوم؛ حتى 24 ساعة)</label><input id="scheduleEnd" type="datetime-local">
+      <button class="button button-primary full-width" id="addSchedule" type="button" data-en="Add schedule">إضافة للجدولة</button>
+      <div class="schedule-list" id="scheduleList"><div class="empty-state small" data-en="No scheduled recordings.">لا توجد تسجيلات مجدولة.</div></div>
+    </section>
+  </dialog>
 
   <div class="context-menu" id="channelMenu" role="menu" hidden>
     <button type="button" role="menuitem" data-action="select">▶ <span data-en="Select">تشغيل</span></button>
