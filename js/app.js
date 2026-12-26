@@ -1137,6 +1137,9 @@
   $('#toggleCaptions').addEventListener('click', toggleCaptions);
   $('#openProcesses').addEventListener('click', () => $('#processDialog').showModal());
   $('#openProcessesSmall').addEventListener('click', () => $('#processDialog').showModal());
+  $('#openImportDialog').addEventListener('click', () => $('#importDialog').showModal());
+  $('#openScheduleDialog').addEventListener('click', () => $('#scheduleDialog').showModal());
+  $$('.close-feature-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   $$('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   $('#showGuide').addEventListener('click', () => openInfo(state.language === 'ar' ? 'دليل البرامج' : 'TV Guide', msg('guideMissing')));
   $('#showSettings').addEventListener('click', () => openInfo(state.language === 'ar' ? 'الإعدادات' : 'Settings', msg('settings')));
@@ -1226,7 +1229,13 @@
     else if (action === 'stop') $('#stopPlayback').click();
     else if (action === 'record') $('#recordNow').click();
     else if (action === 'snapshot') addSnapshot();
-    else if (action === 'open-url') $('#urlTab').closest('.tab-pane')?.scrollIntoView();
+    else if (action === 'open-url') {
+      $('#importDialog').showModal();
+      $('.tab[data-tab="urlTab"]').click();
+    } else if (action === 'open-file') {
+      $('#importDialog').showModal();
+      $('#playlistFile').click();
+    }
   });
   tvGuideMenu.addEventListener('click', () => {
     tvGuideMenu.hidden = true;
